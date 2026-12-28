@@ -21,3 +21,6 @@ e mantém a tela ligada.
 ## Compatibilidade
 O projeto usa minSdkVersion 10 (Android 2.3.3) e APIs antigas de tela cheia.
 A compilação online ainda precisa ser executada para confirmar o APK final.
+
+
+Build workflow updated to install Android SDK command-line tools directly and use Gradle 7.6.4.
