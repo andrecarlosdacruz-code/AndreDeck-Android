@@ -10,8 +10,8 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
+      ANDROID_HOME: ${{ runner.temp }}/android-sdk
 
     steps:
       - name: Checkout
@@ -23,11 +23,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Android command line tools
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip -O "$RUNNER_TEMP/cmdline-tools.zip"
+          mkdir -p "$RUNNER_TEMP/cmdline-tools-unpack"
+          unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools-unpack"
+          mv "$RUNNER_TEMP/cmdline-tools-unpack/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
       - name: Install Android SDK packages
         run: |
-          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" --install "platforms;android-25" "build-tools;25.0.3"
+          yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses
+          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --install "platforms;android-25" "build-tools;25.0.3"
 
       - name: Set up Java 8 for legacy Gradle
         uses: actions/setup-java@v4
@@ -37,8 +46,8 @@ jobs:
 
       - name: Download Gradle 3.3
         run: |
-          wget -q https://downloads.gradle.org/distributions/gradle-3.3-bin.zip -O /tmp/gradle.zip
-          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
+          wget -q https://downloads.gradle.org/distributions/gradle-3.3-bin.zip -O "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-3.3/bin" >> "$GITHUB_PATH"
 
       - name: Build APK
@@ -48,5 +57,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AndreDeck-APK
-          path: app/build/outputs/apk/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
