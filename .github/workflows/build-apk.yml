@@ -9,38 +9,37 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    env:
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # O SDK atual exige Java 17
-      - name: Set up Java 17
-        uses: actions/setup-java@v5
+      - name: Set up Java 17 for Android SDK
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-25" "build-tools;25.0.3"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-25" "build-tools;25.0.3"
 
-      # O Gradle antigo do projeto exige Java 8
-      - name: Set up Java 8
-        uses: actions/setup-java@v5
+      - name: Set up Java 8 for legacy Gradle
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
 
-      - name: Set up Gradle 3.3
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '3.3'
-          cache-disabled: true
+      - name: Download Gradle 3.3
+        run: |
+          wget -q https://downloads.gradle.org/distributions/gradle-3.3-bin.zip -O /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-3.3/bin" >> "$GITHUB_PATH"
 
       - name: Build APK
         run: gradle --no-daemon assembleDebug
@@ -49,5 +48,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AndreDeck-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/app-debug.apk
           if-no-files-found: error
